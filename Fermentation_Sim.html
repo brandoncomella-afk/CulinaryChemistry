@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yeast Fermentation Simulator — Chemistry We Cook</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #faf6f1; color: #3d3229; line-height: 1.6;
+  }
+  header {
+    background: linear-gradient(135deg, #7a9a6e 0%, #5a7a4e 100%);
+    color: #fff; padding: 1.2rem 2rem; text-align: center;
+  }
+  header h1 { font-size: 1.6rem; }
+  header p { font-size: 0.9rem; opacity: 0.9; margin-top: 0.25rem; }
+  .container {
+    max-width: 1150px; margin: 0 auto; padding: 1.5rem 1rem;
+    display: grid; grid-template-columns: 300px 1fr; gap: 1.5rem;
+  }
+  @media (max-width: 860px) { .container { grid-template-columns: 1fr; } }
+  .card {
+    background: #fff; border-radius: 12px; padding: 1.25rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+  .card h2 {
+    font-size: 1.05rem; color: #4a6e3e; margin-bottom: 0.6rem;
+    border-bottom: 2px solid #e0eed8; padding-bottom: 0.35rem;
+  }
+  canvas { display: block; width: 100%; border-radius: 8px; }
+  .slider-row {
+    display: flex; align-items: center; gap: 0.6rem; margin: 0.6rem 0;
+  }
+  .slider-row label { font-weight: 600; min-width: 90px; font-size: 0.85rem; }
+  .slider-row input[type=range] { flex: 1; accent-color: #5a7a4e; }
+  .slider-row .val {
+    min-width: 48px; text-align: center; font-weight: 700;
+    background: #e8f2e4; padding: 2px 8px; border-radius: 6px; font-size: 0.9rem;
+  }
+  .btn {
+    display: inline-block; padding: 0.5rem 1rem; border: none; border-radius: 8px;
+    font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: transform 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: #5a7a4e; color: #fff; }
+  .btn-primary:hover { box-shadow: 0 3px 10px rgba(90,122,78,0.35); }
+  .btn-accent { background: #a85d42; color: #fff; }
+  .btn-accent:hover { box-shadow: 0 3px 10px rgba(168,93,66,0.35); }
+  .btn-danger { background: #c44; color: #fff; }
+  .btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem; }
+  .stat-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.5rem;
+  }
+  .stat-box {
+    background: #f5f9f3; border-radius: 8px; padding: 0.5rem 0.6rem; text-align: center;
+  }
+  .stat-val { font-size: 1.3rem; font-weight: 800; color: #4a6e3e; }
+  .stat-label { font-size: 0.72rem; color: #7a8a6d; }
+  .enzyme-row {
+    display: flex; gap: 0.4rem; margin-top: 0.5rem; flex-wrap: wrap;
+  }
+  .enzyme-badge {
+    padding: 0.2rem 0.55rem; border-radius: 5px; font-size: 0.78rem; font-weight: 600;
+  }
+  .ez-active { background: #d4e8d0; color: #2d6a1e; }
+  .ez-inactive { background: #fde0e0; color: #b93232; }
+  .yeast-status {
+    margin-top: 0.5rem; padding: 0.5rem 0.75rem; border-radius: 8px;
+    font-weight: 700; text-align: center; font-size: 1rem;
+  }
+  .ys-active { background: #d4e8d0; color: #2d6a1e; }
+  .ys-sluggish { background: #fff5d6; color: #9a7b20; }
+  .ys-dormant { background: #e0eeff; color: #2a5fa0; }
+  .ys-dead { background: #fde0e0; color: #b93232; }
+  .info-text { font-size: 0.83rem; color: #7a6b5d; margin-top: 0.4rem; }
+  .instructions {
+    background: #e8f2e4; border-left: 4px solid #5a7a4e;
+    padding: 0.75rem 1rem; border-radius: 0 8px 8px 0; font-size: 0.85rem;
+    grid-column: 1 / -1;
+  }
+  .pizza-note {
+    margin-top: 0.75rem; padding: 0.6rem 0.8rem; border-radius: 8px;
+    background: #fff5e6; border: 1.5px solid #e8c88a; font-size: 0.88rem;
+  }
+  .pizza-note strong { color: #a85d42; }
+
+  /* Bottle + balloon visual */
+  .bottle-scene {
+    position: relative; width: 100%; height: 320px;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: flex-end;
+  }
+  .balloon {
+    width: 60px; height: 60px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #e8a0a0, #c44a4a);
+    transition: width 0.5s, height 0.5s;
+    position: absolute;
+    top: 10px;
+    transform-origin: bottom center;
+  }
+  .balloon-neck {
+    width: 12px; height: 16px; background: #c44a4a;
+    border-radius: 0 0 4px 4px; position: absolute;
+    bottom: -10px; left: 50%; transform: translateX(-50%);
+  }
+  .bottle-body {
+    width: 80px; height: 160px;
+    background: linear-gradient(to right, #d8e8d0, #a8c898, #d8e8d0);
+    border-radius: 0 0 12px 12px; position: relative;
+    border: 2px solid #8aaa7a;
+  }
+  .bottle-neck {
+    width: 30px; height: 40px;
+    background: linear-gradient(to right, #d8e8d0, #a8c898, #d8e8d0);
+    border: 2px solid #8aaa7a; border-bottom: none;
+    border-radius: 4px 4px 0 0;
+  }
+  .bottle-liquid {
+    position: absolute; bottom: 2px; left: 2px; right: 2px;
+    background: linear-gradient(to top, #c8a040, #e8c860);
+    border-radius: 0 0 10px 10px; transition: height 0.3s;
+  }
+  .bubble {
+    position: absolute; width: 6px; height: 6px;
+    background: rgba(255,255,255,0.6); border-radius: 50%;
+    animation: bubbleUp 1.5s ease-out infinite;
+  }
+  @keyframes bubbleUp {
+    0% { transform: translateY(0); opacity: 0.7; }
+    100% { transform: translateY(-140px); opacity: 0; }
+  }
+  .dead-overlay {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(200,60,60,0.15); border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: #b93232; font-size: 0.9rem; text-align: center;
+    pointer-events: none; opacity: 0; transition: opacity 0.5s;
+  }
+  .run-label {
+    display: inline-block; width: 12px; height: 12px; border-radius: 50%;
+    margin-right: 4px; vertical-align: middle;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Yeast Fermentation Rate Simulator</h1>
+  <p>Chemistry We Cook &mdash; Pizza Dough &amp; CO&#x2082; Production</p>
+</header>
+
+<div class="container">
+  <div class="instructions">
+    <strong>Experiment:</strong> Set the temperature and sugar concentration, then start fermentation. Watch CO&#x2082; inflate the balloon, track production on the graph, and compare different conditions. How fast will your pizza dough rise?
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Controls</h2>
+      <div class="slider-row">
+        <label>Temperature:</label>
+        <input type="range" id="tempSlider" min="0" max="70" value="35" step="1">
+        <span class="val" id="tempVal">35 &deg;C</span>
+      </div>
+      <div class="slider-row">
+        <label>Sugar (%):</label>
+        <input type="range" id="sugarSlider" min="0" max="20" value="5" step="0.5">
+        <span class="val" id="sugarVal">5%</span>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="startBtn">Start Fermentation</button>
+        <button class="btn btn-accent" id="compareBtn">Save &amp; Compare</button>
+        <button class="btn btn-danger" id="resetBtn">Reset All</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:1rem;">
+      <h2>Bottle &amp; Balloon</h2>
+      <div class="bottle-scene" id="bottleScene">
+        <div class="balloon" id="balloon" style="width:30px;height:20px;top:80px;">
+          <div class="balloon-neck"></div>
+        </div>
+        <div class="bottle-neck"></div>
+        <div class="bottle-body" id="bottleBody">
+          <div class="bottle-liquid" id="bottleLiquid" style="height:70%"></div>
+        </div>
+        <div class="dead-overlay" id="deadOverlay">Yeast denatured!<br>Enzymes destroyed.</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:1rem;">
+      <h2>Status</h2>
+      <div class="yeast-status ys-active" id="yeastStatus">Active</div>
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="co2Val">0</div>
+          <div class="stat-label">CO&#x2082; (mL)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="ethVal">0.0</div>
+          <div class="stat-label">Ethanol (mL)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="timeVal">0</div>
+          <div class="stat-label">Time (sim hours)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="rateVal">0.0</div>
+          <div class="stat-label">Rate (mL/hr)</div>
+        </div>
+      </div>
+      <h2 style="margin-top:0.75rem;">Enzymes</h2>
+      <div class="enzyme-row" id="enzymeRow"></div>
+      <div class="pizza-note" id="pizzaNote">
+        <strong>Pizza dough:</strong> Set conditions and start to see estimated rise time.
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>CO&#x2082; Production Graph</h2>
+      <canvas id="graphCanvas" width="600" height="380"></canvas>
+      <div id="legendBox" style="margin-top:0.5rem;font-size:0.8rem;"></div>
+    </div>
+
+    <div class="card" style="margin-top:1rem;">
+      <h2>Science Notes</h2>
+      <p class="info-text"><strong>Yeast (Saccharomyces cerevisiae)</strong> ferments sugar anaerobically:</p>
+      <p class="info-text" style="font-family:monospace;margin:0.3rem 0;">C&#x2086;H&#x2081;&#x2082;O&#x2086; &rarr; 2 C&#x2082;H&#x2085;OH + 2 CO&#x2082;</p>
+      <p class="info-text"><strong>Temperature:</strong> Enzymes work fastest ~35&deg;C. Above ~50&deg;C proteins denature. Below ~10&deg;C yeast goes dormant.</p>
+      <p class="info-text"><strong>Sugar:</strong> More sugar = more food for yeast, but above ~15% osmotic pressure stresses cells and slows fermentation.</p>
+      <p class="info-text"><strong>Pizza dough</strong> typically uses 2&ndash;5% sugar at 25&ndash;35&deg;C and takes 1&ndash;2 hours to double.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const tempSlider = document.getElementById('tempSlider');
+const sugarSlider = document.getElementById('sugarSlider');
+const tempVal = document.getElementById('tempVal');
+const sugarVal = document.getElementById('sugarVal');
+const startBtn = document.getElementById('startBtn');
+const compareBtn = document.getElementById('compareBtn');
+const resetBtn = document.getElementById('resetBtn');
+const graphCanvas = document.getElementById('graphCanvas');
+const gctx = graphCanvas.getContext('2d');
+const co2ValEl = document.getElementById('co2Val');
+const ethValEl = document.getElementById('ethVal');
+const timeValEl = document.getElementById('timeVal');
+const rateValEl = document.getElementById('rateVal');
+const yeastStatus = document.getElementById('yeastStatus');
+const enzymeRow = document.getElementById('enzymeRow');
+const pizzaNote = document.getElementById('pizzaNote');
+const balloon = document.getElementById('balloon');
+const bottleLiquid = document.getElementById('bottleLiquid');
+const deadOverlay = document.getElementById('deadOverlay');
+const bottleScene = document.getElementById('bottleScene');
+const legendBox = document.getElementById('legendBox');
+
+const MARGIN = { top: 20, right: 15, bottom: 45, left: 55 };
+const COLORS = ['#5a7a4e','#a85d42','#5a8fc2','#8b5fb0','#d4a24e','#c44a4a'];
+let runs = []; // saved runs
+let currentRun = null;
+let animFrame = null;
+let simTime = 0; // in sim-hours, 60 real-sec = ~6 sim-hours
+let co2Total = 0;
+let running = false;
+let dataLog = []; // {t, co2} for current run
+
+function getRate(temp, sugar) {
+  // Bell curve for temperature, peak at 35
+  let tFactor;
+  if (temp <= 0) tFactor = 0;
+  else if (temp < 10) tFactor = 0.05 * (temp / 10);
+  else if (temp <= 35) tFactor = 0.05 + 0.95 * Math.pow((temp - 10) / 25, 1.3);
+  else if (temp <= 50) tFactor = Math.max(0, 1 - Math.pow((temp - 35) / 15, 2));
+  else if (temp <= 60) tFactor = Math.max(0, 0.05 * (1 - (temp - 50) / 10));
+  else tFactor = 0; // dead
+
+  // Sugar factor: rises to peak at ~8-10%, osmotic stress above 15%
+  let sFactor;
+  if (sugar <= 0) sFactor = 0;
+  else if (sugar <= 10) sFactor = sugar / 10;
+  else if (sugar <= 15) sFactor = 1 - 0.3 * ((sugar - 10) / 5);
+  else sFactor = Math.max(0.1, 0.7 - 0.4 * ((sugar - 15) / 5));
+
+  return tFactor * sFactor * 50; // mL CO2 per sim-hour, max ~50
+}
+
+function getYeastState(temp) {
+  if (temp > 60) return { text: 'DEAD (denatured)', cls: 'ys-dead' };
+  if (temp > 50) return { text: 'Dying', cls: 'ys-dead' };
+  if (temp < 5) return { text: 'Dormant (too cold)', cls: 'ys-dormant' };
+  if (temp < 15) return { text: 'Sluggish', cls: 'ys-sluggish' };
+  if (temp > 42) return { text: 'Stressed (hot)', cls: 'ys-sluggish' };
+  return { text: 'Active', cls: 'ys-active' };
+}
+
+function getEnzymes(temp) {
+  return [
+    { name: 'Amylase', active: temp >= 5 && temp <= 55,
+      note: temp > 55 ? 'denatured' : temp < 5 ? 'inactive (cold)' : 'active' },
+    { name: 'Zymase', active: temp >= 10 && temp <= 50,
+      note: temp > 50 ? 'denatured' : temp < 10 ? 'inactive (cold)' : 'active' },
+    { name: 'Invertase', active: temp >= 10 && temp <= 55,
+      note: temp > 55 ? 'denatured' : temp < 10 ? 'inactive (cold)' : 'active' },
+  ];
+}
+
+function updateStatic() {
+  const temp = +tempSlider.value;
+  const sugar = +sugarSlider.value;
+  tempVal.textContent = temp + ' \u00b0C';
+  sugarVal.textContent = sugar + '%';
+
+  const state = getYeastState(temp);
+  yeastStatus.textContent = state.text;
+  yeastStatus.className = 'yeast-status ' + state.cls;
+
+  const enzymes = getEnzymes(temp);
+  enzymeRow.innerHTML = enzymes.map(e =>
+    `<span class="enzyme-badge ${e.active ? 'ez-active' : 'ez-inactive'}">${e.name}: ${e.note}</span>`
+  ).join('');
+
+  deadOverlay.style.opacity = temp > 60 ? '1' : '0';
+
+  // Pizza estimate
+  const rate = getRate(temp, sugar);
+  if (rate > 0.5) {
+    // Rough: need ~300 mL CO2 to double volume of a typical dough ball
+    const mins = Math.round((300 / rate) * 60);
+    pizzaNote.innerHTML = `<strong>Pizza dough estimate:</strong> At ${temp}\u00b0C with ${sugar}% sugar, your dough would take ~<strong>${mins} minutes</strong> to double in volume.`;
+  } else if (temp > 60) {
+    pizzaNote.innerHTML = `<strong>Pizza dough:</strong> Yeast is dead at ${temp}\u00b0C. No rising will occur. Use water below 50\u00b0C when making dough!`;
+  } else {
+    pizzaNote.innerHTML = `<strong>Pizza dough:</strong> Fermentation rate is very low. The dough would barely rise at these conditions.`;
+  }
+}
+
+function resize() {
+  const rect = graphCanvas.getBoundingClientRect();
+  graphCanvas.width = rect.width * devicePixelRatio;
+  graphCanvas.height = 380 * devicePixelRatio;
+  graphCanvas.style.height = '380px';
+  gctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+
+function drawGraph() {
+  const w = graphCanvas.width / devicePixelRatio;
+  const h = 380;
+  gctx.clearRect(0, 0, w, h);
+
+  const allData = [...runs.map(r => r.data), dataLog];
+  let maxCO2 = 100;
+  let maxT = 6;
+  for (const d of allData) {
+    for (const p of d) {
+      if (p.co2 > maxCO2) maxCO2 = p.co2;
+      if (p.t > maxT) maxT = p.t;
+    }
+  }
+  maxCO2 = Math.ceil(maxCO2 / 50) * 50 + 50;
+  maxT = Math.ceil(maxT) + 1;
+
+  function xP(t) { return MARGIN.left + (t / maxT) * (w - MARGIN.left - MARGIN.right); }
+  function yP(c) { return MARGIN.top + (1 - c / maxCO2) * (h - MARGIN.top - MARGIN.bottom); }
+
+  // Grid
+  gctx.strokeStyle = '#e8ede4';
+  gctx.lineWidth = 1;
+  for (let c = 0; c <= maxCO2; c += 50) {
+    gctx.beginPath(); gctx.moveTo(MARGIN.left, yP(c)); gctx.lineTo(w - MARGIN.right, yP(c)); gctx.stroke();
+  }
+  for (let t = 0; t <= maxT; t += 1) {
+    gctx.beginPath(); gctx.moveTo(xP(t), MARGIN.top); gctx.lineTo(xP(t), h - MARGIN.bottom); gctx.stroke();
+  }
+
+  // Axes
+  gctx.strokeStyle = '#8a9a7a';
+  gctx.lineWidth = 2;
+  gctx.beginPath();
+  gctx.moveTo(MARGIN.left, MARGIN.top);
+  gctx.lineTo(MARGIN.left, h - MARGIN.bottom);
+  gctx.lineTo(w - MARGIN.right, h - MARGIN.bottom);
+  gctx.stroke();
+
+  gctx.fillStyle = '#4a5a3a';
+  gctx.font = '11px Segoe UI, sans-serif';
+  gctx.textAlign = 'right';
+  for (let c = 0; c <= maxCO2; c += 50) {
+    gctx.fillText(c, MARGIN.left - 6, yP(c) + 4);
+  }
+  gctx.textAlign = 'center';
+  for (let t = 0; t <= maxT; t += 1) {
+    gctx.fillText(t + 'h', xP(t), h - MARGIN.bottom + 16);
+  }
+  gctx.fillText('Time (simulated hours)', w / 2, h - 6);
+  gctx.save();
+  gctx.translate(14, h / 2);
+  gctx.rotate(-Math.PI / 2);
+  gctx.font = 'bold 11px Segoe UI, sans-serif';
+  gctx.fillText('CO\u2082 produced (mL)', 0, 0);
+  gctx.restore();
+
+  // Saved runs
+  for (let i = 0; i < runs.length; i++) {
+    const d = runs[i].data;
+    if (d.length < 2) continue;
+    gctx.strokeStyle = COLORS[(i + 1) % COLORS.length];
+    gctx.lineWidth = 2;
+    gctx.setLineDash([5, 3]);
+    gctx.beginPath();
+    for (let j = 0; j < d.length; j++) {
+      j === 0 ? gctx.moveTo(xP(d[j].t), yP(d[j].co2)) : gctx.lineTo(xP(d[j].t), yP(d[j].co2));
+    }
+    gctx.stroke();
+    gctx.setLineDash([]);
+  }
+
+  // Current run
+  if (dataLog.length > 1) {
+    gctx.strokeStyle = COLORS[0];
+    gctx.lineWidth = 3;
+    gctx.beginPath();
+    for (let j = 0; j < dataLog.length; j++) {
+      j === 0 ? gctx.moveTo(xP(dataLog[j].t), yP(dataLog[j].co2)) : gctx.lineTo(xP(dataLog[j].t), yP(dataLog[j].co2));
+    }
+    gctx.stroke();
+  }
+
+  // Legend
+  let html = '';
+  if (dataLog.length > 0) {
+    html += `<span><span class="run-label" style="background:${COLORS[0]}"></span>Current (${+tempSlider.value}\u00b0C, ${+sugarSlider.value}%)</span> `;
+  }
+  for (let i = 0; i < runs.length; i++) {
+    html += `<span><span class="run-label" style="background:${COLORS[(i+1)%COLORS.length]}"></span>Run ${i+1}: ${runs[i].temp}\u00b0C, ${runs[i].sugar}%</span> `;
+  }
+  legendBox.innerHTML = html;
+}
+
+// Bubble animation
+let bubbles = [];
+function spawnBubble(rate) {
+  if (rate < 1 || Math.random() > rate / 60) return;
+  const body = document.getElementById('bottleBody');
+  const bw = body.offsetWidth;
+  const bh = body.offsetHeight;
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  b.style.left = (10 + Math.random() * (bw - 20)) + 'px';
+  b.style.bottom = '20px';
+  b.style.animationDuration = (1 + Math.random()) + 's';
+  body.appendChild(b);
+  setTimeout(() => b.remove(), 2000);
+}
+
+let lastFrameTime = 0;
+const SIM_SPEED = 0.1; // sim-hours per real-second
+
+function tick(timestamp) {
+  if (!running) return;
+  if (!lastFrameTime) lastFrameTime = timestamp;
+  const dt = (timestamp - lastFrameTime) / 1000; // real seconds
+  lastFrameTime = timestamp;
+
+  const temp = +tempSlider.value;
+  const sugar = +sugarSlider.value;
+  const rate = getRate(temp, sugar);
+
+  const dSimHours = dt * SIM_SPEED;
+  simTime += dSimHours;
+  const dCO2 = rate * dSimHours;
+  co2Total += dCO2;
+
+  // Log data every ~0.1 sim-hours
+  if (dataLog.length === 0 || simTime - dataLog[dataLog.length-1].t >= 0.1) {
+    dataLog.push({ t: simTime, co2: co2Total });
+  }
+
+  // Update displays
+  co2ValEl.textContent = Math.round(co2Total);
+  ethValEl.textContent = (co2Total * 0.48).toFixed(1); // rough ethanol ratio
+  timeValEl.textContent = simTime.toFixed(1);
+  rateValEl.textContent = rate.toFixed(1);
+
+  // Balloon size
+  const bSize = Math.min(30 + co2Total * 0.6, 160);
+  balloon.style.width = bSize + 'px';
+  balloon.style.height = (bSize * 0.85) + 'px';
+  balloon.style.top = Math.max(10, 80 - bSize * 0.4) + 'px';
+
+  // Bubbles
+  spawnBubble(rate);
+
+  updateStatic();
+  drawGraph();
+
+  // Stop after 6 sim-hours
+  if (simTime >= 6) {
+    stopSim();
+    return;
+  }
+  animFrame = requestAnimationFrame(tick);
+}
+
+function startSim() {
+  if (running) return;
+  running = true;
+  startBtn.textContent = 'Running...';
+  startBtn.disabled = true;
+  lastFrameTime = 0;
+  animFrame = requestAnimationFrame(tick);
+}
+
+function stopSim() {
+  running = false;
+  if (animFrame) cancelAnimationFrame(animFrame);
+  startBtn.textContent = 'Start Fermentation';
+  startBtn.disabled = false;
+}
+
+function saveCurrent() {
+  if (dataLog.length < 2) return;
+  stopSim();
+  runs.push({
+    temp: +tempSlider.value,
+    sugar: +sugarSlider.value,
+    data: [...dataLog]
+  });
+  // Reset current
+  simTime = 0;
+  co2Total = 0;
+  dataLog = [];
+  co2ValEl.textContent = '0';
+  ethValEl.textContent = '0.0';
+  timeValEl.textContent = '0';
+  rateValEl.textContent = '0.0';
+  balloon.style.width = '30px';
+  balloon.style.height = '20px';
+  balloon.style.top = '80px';
+  drawGraph();
+}
+
+function resetAll() {
+  stopSim();
+  runs = [];
+  simTime = 0;
+  co2Total = 0;
+  dataLog = [];
+  co2ValEl.textContent = '0';
+  ethValEl.textContent = '0.0';
+  timeValEl.textContent = '0';
+  rateValEl.textContent = '0.0';
+  balloon.style.width = '30px';
+  balloon.style.height = '20px';
+  balloon.style.top = '80px';
+  drawGraph();
+  updateStatic();
+}
+
+tempSlider.addEventListener('input', updateStatic);
+sugarSlider.addEventListener('input', updateStatic);
+startBtn.addEventListener('click', startSim);
+compareBtn.addEventListener('click', saveCurrent);
+resetBtn.addEventListener('click', resetAll);
+
+window.addEventListener('resize', () => { resize(); drawGraph(); });
+resize();
+updateStatic();
+drawGraph();
+</script>
+</body>
+</html>

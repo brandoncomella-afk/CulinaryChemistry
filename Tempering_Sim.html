@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chocolate Tempering Simulator — Chemistry We Cook</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #faf6f1;
+    color: #3d3229;
+    line-height: 1.6;
+  }
+  header {
+    background: linear-gradient(135deg, #5c3a1e 0%, #8b5e3c 100%);
+    color: #fff;
+    padding: 1.2rem 2rem;
+    text-align: center;
+  }
+  header h1 { font-size: 1.6rem; }
+  header p { font-size: 0.9rem; opacity: 0.9; margin-top: 0.25rem; }
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem;
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 1.5rem;
+  }
+  @media (max-width: 800px) { .container { grid-template-columns: 1fr; } }
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 1.25rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+  .card h2 {
+    font-size: 1.05rem;
+    color: #5c3a1e;
+    margin-bottom: 0.6rem;
+    border-bottom: 2px solid #efe6dc;
+    padding-bottom: 0.35rem;
+  }
+  canvas { display: block; width: 100%; border-radius: 8px; }
+  .slider-row {
+    display: flex; align-items: center; gap: 0.75rem; margin: 0.75rem 0;
+  }
+  .slider-row label { font-weight: 600; min-width: 110px; font-size: 0.9rem; }
+  .slider-row input[type=range] { flex: 1; accent-color: #8b5e3c; }
+  .slider-row .val {
+    min-width: 52px; text-align: center; font-weight: 700;
+    background: #f5ede5; padding: 2px 8px; border-radius: 6px; font-size: 0.95rem;
+  }
+  .btn {
+    display: inline-block; padding: 0.5rem 1.1rem; border: none; border-radius: 8px;
+    font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: transform 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: #8b5e3c; color: #fff; }
+  .btn-primary:hover { box-shadow: 0 3px 10px rgba(139,94,60,0.35); }
+  .btn-danger { background: #c44; color: #fff; }
+  .btn-success { background: #5a8a4e; color: #fff; }
+  .btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem; }
+  .feedback {
+    margin-top: 0.6rem; padding: 0.6rem 0.9rem; border-radius: 8px;
+    font-weight: 600; font-size: 0.95rem; min-height: 2.4em;
+    transition: background 0.3s, color 0.3s;
+  }
+  .fb-orange { background: #fff0e0; color: #b5651d; }
+  .fb-blue { background: #e0eeff; color: #2a5fa0; }
+  .fb-green { background: #e4f5e0; color: #2d6a1e; }
+  .fb-red { background: #fde0e0; color: #b93232; }
+  .fb-neutral { background: #f5ede5; color: #7a6b5d; }
+  .crystal-indicator {
+    display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem;
+  }
+  .crystal-badge {
+    padding: 0.25rem 0.6rem; border-radius: 6px; font-size: 0.8rem; font-weight: 600;
+  }
+  .cb-active { background: #d4e8d0; color: #2d6a1e; }
+  .cb-inactive { background: #eee; color: #aaa; }
+  .cb-bad { background: #fde0e0; color: #b93232; }
+  .info-text { font-size: 0.85rem; color: #7a6b5d; margin-top: 0.4rem; }
+  .result-panel {
+    margin-top: 0.75rem; padding: 1rem; border-radius: 10px;
+    text-align: center; font-size: 1rem; font-weight: 700;
+    display: none;
+  }
+  .result-success {
+    background: linear-gradient(135deg, #3a7d2c, #5aa84e);
+    color: #fff;
+  }
+  .result-fail {
+    background: linear-gradient(135deg, #b93232, #d45a5a);
+    color: #fff;
+  }
+  .instructions {
+    background: #f5ede5; border-left: 4px solid #8b5e3c;
+    padding: 0.75rem 1rem; margin-bottom: 1rem;
+    border-radius: 0 8px 8px 0; font-size: 0.85rem;
+  }
+  .therm {
+    width: 40px; height: 180px; background: #f0e8df; border-radius: 20px;
+    border: 2px solid #c4b59e; position: relative; margin: 0.5rem auto;
+    overflow: hidden;
+  }
+  .therm-fill {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(to top, #c43c3c, #e08040);
+    border-radius: 0 0 18px 18px;
+    transition: height 0.2s;
+  }
+  .therm-label {
+    text-align: center; font-weight: 700; font-size: 1.2rem; margin-top: 0.3rem;
+  }
+  .step-indicator {
+    display: flex; gap: 0.5rem; margin-bottom: 0.75rem;
+  }
+  .step {
+    flex: 1; padding: 0.3rem; text-align: center; border-radius: 6px;
+    font-size: 0.75rem; font-weight: 600;
+  }
+  .step-done { background: #d4e8d0; color: #2d6a1e; }
+  .step-current { background: #fff0e0; color: #b5651d; border: 2px solid #b5651d; }
+  .step-pending { background: #eee; color: #aaa; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Chocolate Tempering Simulator</h1>
+  <p>Chemistry We Cook &mdash; Crystal Polymorphism &amp; Form V</p>
+</header>
+
+<div class="container">
+  <div>
+    <div class="instructions">
+      <strong>Goal:</strong> Guide the chocolate through three temperature zones to form stable Form V crystals.<br>
+      1. <strong>Melt</strong> to 43&ndash;45&deg;C (destroy all crystals) &rarr;
+      2. <strong>Cool</strong> to 25&ndash;27&deg;C (nucleation) &rarr;
+      3. <strong>Stabilize</strong> at 31&ndash;32&deg;C (Form V). Use the slider and record your temperature over time!
+    </div>
+    <div class="card">
+      <h2>Temperature Curve</h2>
+      <canvas id="graphCanvas" width="700" height="350"></canvas>
+      <div class="slider-row">
+        <label>Your Thermometer:</label>
+        <input type="range" id="tempSlider" min="15" max="50" value="25" step="0.5">
+        <span class="val" id="tempVal">25.0 &deg;C</span>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="startBtn">Start Recording</button>
+        <button class="btn btn-danger" id="resetBtn">Reset</button>
+        <button class="btn btn-success" id="finishBtn" style="display:none;">Finish &amp; Evaluate</button>
+      </div>
+    </div>
+    <div id="resultPanel" class="result-panel"></div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Tempering Progress</h2>
+      <div class="step-indicator">
+        <div class="step step-pending" id="step1">1. Melt<br>43&ndash;45&deg;C</div>
+        <div class="step step-pending" id="step2">2. Cool<br>25&ndash;27&deg;C</div>
+        <div class="step step-pending" id="step3">3. Stabilize<br>31&ndash;32&deg;C</div>
+      </div>
+      <div class="therm">
+        <div class="therm-fill" id="thermFill" style="height:28%"></div>
+      </div>
+      <div class="therm-label" id="thermLabel">25.0 &deg;C</div>
+    </div>
+
+    <div class="card" style="margin-top:1rem;">
+      <h2>Zone Feedback</h2>
+      <div class="feedback fb-neutral" id="feedback">Adjust the slider and press Start Recording.</div>
+    </div>
+
+    <div class="card" style="margin-top:1rem;">
+      <h2>Crystal Forms Present</h2>
+      <div class="crystal-indicator" id="crystalForms"></div>
+      <p class="info-text" id="crystalNote"></p>
+    </div>
+
+    <div class="card" style="margin-top:1rem;">
+      <h2>Reference</h2>
+      <p class="info-text"><strong>Form I&ndash;III:</strong> Soft, crumbly, dull. Melt 17&ndash;29&deg;C.</p>
+      <p class="info-text"><strong>Form IV:</strong> Waxy, slight snap. Melts ~28&deg;C.</p>
+      <p class="info-text"><strong>Form V:</strong> Glossy, hard snap, smooth. Melts ~34&deg;C. <em>This is the goal!</em></p>
+      <p class="info-text"><strong>Form VI:</strong> Over-aged. White bloom.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const graphCanvas = document.getElementById('graphCanvas');
+const gctx = graphCanvas.getContext('2d');
+const tempSlider = document.getElementById('tempSlider');
+const tempValEl = document.getElementById('tempVal');
+const thermFill = document.getElementById('thermFill');
+const thermLabel = document.getElementById('thermLabel');
+const feedbackEl = document.getElementById('feedback');
+const crystalFormsEl = document.getElementById('crystalForms');
+const crystalNoteEl = document.getElementById('crystalNote');
+const startBtn = document.getElementById('startBtn');
+const resetBtn = document.getElementById('resetBtn');
+const finishBtn = document.getElementById('finishBtn');
+const resultPanel = document.getElementById('resultPanel');
+const stepEls = [document.getElementById('step1'), document.getElementById('step2'), document.getElementById('step3')];
+
+const MARGIN = { top: 25, right: 15, bottom: 45, left: 50 };
+let dataPoints = [];
+let recording = false;
+let recordInterval = null;
+let elapsed = 0;
+const MAX_TIME = 300; // 5 min max
+let stepsHit = [false, false, false];
+let zone1Time = 0, zone2Time = 0, zone3Time = 0;
+
+function resize() {
+  const rect = graphCanvas.getBoundingClientRect();
+  graphCanvas.width = rect.width * devicePixelRatio;
+  graphCanvas.height = 350 * devicePixelRatio;
+  graphCanvas.style.height = '350px';
+  gctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+
+function xPos(t) {
+  const w = graphCanvas.width / devicePixelRatio;
+  return MARGIN.left + (t / MAX_TIME) * (w - MARGIN.left - MARGIN.right);
+}
+function yPos(temp) {
+  const h = 350;
+  return MARGIN.top + ((50 - temp) / (50 - 15)) * (h - MARGIN.top - MARGIN.bottom);
+}
+
+function drawGraph() {
+  const w = graphCanvas.width / devicePixelRatio;
+  const h = 350;
+  gctx.clearRect(0, 0, w, h);
+
+  // Zone highlights
+  const zones = [
+    { y1: 43, y2: 45, color: 'rgba(230,140,50,0.15)', label: 'Melt Zone (43-45\u00b0C)' },
+    { y1: 25, y2: 27, color: 'rgba(60,120,200,0.15)', label: 'Cool Zone (25-27\u00b0C)' },
+    { y1: 31, y2: 32, color: 'rgba(60,160,60,0.15)', label: 'Stabilize Zone (31-32\u00b0C)' },
+  ];
+  for (const z of zones) {
+    gctx.fillStyle = z.color;
+    gctx.fillRect(MARGIN.left, yPos(z.y2), w - MARGIN.left - MARGIN.right, yPos(z.y1) - yPos(z.y2));
+    gctx.fillStyle = z.color.replace('0.15', '0.6');
+    gctx.font = '10px Segoe UI, sans-serif';
+    gctx.textAlign = 'left';
+    gctx.fillText(z.label, MARGIN.left + 4, yPos(z.y2) + 11);
+  }
+
+  // Grid
+  gctx.strokeStyle = '#e8ddd0';
+  gctx.lineWidth = 1;
+  for (let t = 20; t <= 50; t += 5) {
+    gctx.beginPath();
+    gctx.moveTo(MARGIN.left, yPos(t));
+    gctx.lineTo(w - MARGIN.right, yPos(t));
+    gctx.stroke();
+  }
+
+  // Axes
+  gctx.strokeStyle = '#8a7a6a';
+  gctx.lineWidth = 2;
+  gctx.beginPath();
+  gctx.moveTo(MARGIN.left, MARGIN.top);
+  gctx.lineTo(MARGIN.left, h - MARGIN.bottom);
+  gctx.lineTo(w - MARGIN.right, h - MARGIN.bottom);
+  gctx.stroke();
+
+  gctx.fillStyle = '#5a4a3a';
+  gctx.font = '11px Segoe UI, sans-serif';
+  gctx.textAlign = 'right';
+  for (let t = 15; t <= 50; t += 5) {
+    gctx.fillText(t + '\u00b0', MARGIN.left - 6, yPos(t) + 4);
+  }
+  gctx.textAlign = 'center';
+  const maxT = Math.max(elapsed + 30, 120);
+  for (let s = 0; s <= MAX_TIME; s += 30) {
+    if (s > maxT + 30) break;
+    gctx.fillText(s + 's', xPos(s), h - MARGIN.bottom + 16);
+  }
+  gctx.fillText('Time (seconds)', w / 2, h - 6);
+  gctx.save();
+  gctx.translate(14, h / 2);
+  gctx.rotate(-Math.PI / 2);
+  gctx.font = 'bold 11px Segoe UI, sans-serif';
+  gctx.fillText('Temperature (\u00b0C)', 0, 0);
+  gctx.restore();
+
+  // Data line
+  if (dataPoints.length > 1) {
+    gctx.strokeStyle = '#8b5e3c';
+    gctx.lineWidth = 2.5;
+    gctx.beginPath();
+    for (let i = 0; i < dataPoints.length; i++) {
+      const px = xPos(dataPoints[i].t);
+      const py = yPos(dataPoints[i].temp);
+      i === 0 ? gctx.moveTo(px, py) : gctx.lineTo(px, py);
+    }
+    gctx.stroke();
+  }
+  // Points
+  for (const p of dataPoints) {
+    let c = '#8b5e3c';
+    if (p.temp >= 43 && p.temp <= 45) c = '#d4862a';
+    else if (p.temp >= 25 && p.temp <= 27) c = '#3a7ac2';
+    else if (p.temp >= 31 && p.temp <= 32) c = '#3a9a3a';
+    gctx.fillStyle = c;
+    gctx.beginPath();
+    gctx.arc(xPos(p.t), yPos(p.temp), 4, 0, Math.PI * 2);
+    gctx.fill();
+  }
+}
+
+function getFeedback(temp) {
+  if (temp > 45) return { text: 'Warning: chocolate may burn!', cls: 'fb-red' };
+  if (temp >= 43) return { text: 'All crystal forms melted. Ready to cool.', cls: 'fb-orange' };
+  if (temp > 32 && temp < 43) return { text: 'Cooling... keep stirring.', cls: 'fb-neutral' };
+  if (temp >= 31 && temp <= 32) return { text: 'Form V is stable! Ready to pour.', cls: 'fb-green' };
+  if (temp > 27 && temp < 31) return { text: 'Cooling... keep stirring.', cls: 'fb-neutral' };
+  if (temp >= 25 && temp <= 27) return { text: 'Nucleation zone! Add seed chocolate now.', cls: 'fb-blue' };
+  return { text: 'Warning: unwanted crystal forms are growing!', cls: 'fb-red' };
+}
+
+function getCrystalForms(temp) {
+  if (temp > 45) return { forms: [], note: 'No crystals \u2014 fully liquid chocolate.', bad: false };
+  if (temp >= 31 && temp <= 32) return { forms: ['Form V'], note: 'Form V dominant \u2014 the glossy, snappy crystal!', bad: false };
+  if (temp > 32 && temp <= 45) return { forms: ['Form I','Form II','Form III','Form IV'], note: 'Forms I\u2013IV are possible at this temperature.', bad: false };
+  if (temp >= 25 && temp <= 27) return { forms: ['Form IV','Form V'], note: 'Forms IV and V nucleating \u2014 stir to favor V!', bad: false };
+  if (temp > 27 && temp < 31) return { forms: ['Form IV','Form V'], note: 'Transition zone \u2014 warming toward Form V stability.', bad: false };
+  return { forms: ['Form I','Form II','Form III','Form IV'], note: 'Unwanted crystal forms growing! Too cold.', bad: true };
+}
+
+function updateDisplay() {
+  const temp = +tempSlider.value;
+  tempValEl.innerHTML = temp.toFixed(1) + ' &deg;C';
+  thermLabel.innerHTML = temp.toFixed(1) + ' &deg;C';
+  const pct = ((temp - 15) / (50 - 15)) * 100;
+  thermFill.style.height = pct + '%';
+
+  if (temp > 40) thermFill.style.background = 'linear-gradient(to top, #c43c3c, #e08040)';
+  else if (temp < 28) thermFill.style.background = 'linear-gradient(to top, #3a7ac2, #6ab0e8)';
+  else thermFill.style.background = 'linear-gradient(to top, #3a9a3a, #7ac46a)';
+
+  const fb = getFeedback(temp);
+  feedbackEl.textContent = fb.text;
+  feedbackEl.className = 'feedback ' + fb.cls;
+
+  const cf = getCrystalForms(temp);
+  const allForms = ['Form I','Form II','Form III','Form IV','Form V','Form VI'];
+  crystalFormsEl.innerHTML = allForms.map(f => {
+    if (cf.forms.includes(f)) {
+      return `<span class="crystal-badge ${cf.bad ? 'cb-bad' : 'cb-active'}">${f}</span>`;
+    }
+    return `<span class="crystal-badge cb-inactive">${f}</span>`;
+  }).join('');
+  crystalNoteEl.textContent = cf.note;
+
+  drawGraph();
+}
+
+function recordPoint() {
+  const temp = +tempSlider.value;
+  dataPoints.push({ t: elapsed, temp });
+  // Track zones
+  if (temp >= 43 && temp <= 45) { stepsHit[0] = true; zone1Time += 2; }
+  if (temp >= 25 && temp <= 27) { stepsHit[1] = true; zone2Time += 2; }
+  if (temp >= 31 && temp <= 32) { stepsHit[2] = true; zone3Time += 2; }
+
+  stepEls[0].className = stepsHit[0] ? 'step step-done' : (recording ? 'step step-current' : 'step step-pending');
+  stepEls[1].className = stepsHit[1] ? 'step step-done' : (stepsHit[0] && !stepsHit[1] ? 'step step-current' : 'step step-pending');
+  stepEls[2].className = stepsHit[2] ? 'step step-done' : (stepsHit[1] && !stepsHit[2] ? 'step step-current' : 'step step-pending');
+
+  elapsed += 2;
+  if (elapsed >= MAX_TIME) stopRecording();
+  updateDisplay();
+}
+
+function startRecording() {
+  if (recording) return;
+  recording = true;
+  startBtn.textContent = 'Recording...';
+  startBtn.disabled = true;
+  finishBtn.style.display = 'inline-block';
+  recordInterval = setInterval(recordPoint, 2000);
+  recordPoint();
+}
+
+function stopRecording() {
+  recording = false;
+  clearInterval(recordInterval);
+  startBtn.textContent = 'Start Recording';
+  startBtn.disabled = false;
+}
+
+function evaluate() {
+  stopRecording();
+  const correct = stepsHit[0] && stepsHit[1] && stepsHit[2];
+  const order = checkOrder();
+  resultPanel.style.display = 'block';
+
+  if (correct && order) {
+    resultPanel.className = 'result-panel result-success';
+    resultPanel.innerHTML = '<span style="font-size:1.8rem;">Perfect temper!</span><br>Glossy, snappy chocolate with stable Form V crystals.<br>Your chocolate will have a beautiful shine and satisfying snap.';
+    celebrateAnimation();
+  } else {
+    resultPanel.className = 'result-panel result-fail';
+    let issues = [];
+    if (!stepsHit[0]) issues.push('Never reached the melt zone (43\u201345\u00b0C). Old crystals may remain.');
+    if (!stepsHit[1]) issues.push('Never reached the nucleation zone (25\u201327\u00b0C). No seed crystals formed.');
+    if (!stepsHit[2]) issues.push('Never reached the stabilization zone (31\u201332\u00b0C). Form V not established.');
+    if (!order && stepsHit[0] && stepsHit[1] && stepsHit[2]) issues.push('Zones were not hit in the correct order (melt \u2192 cool \u2192 stabilize).');
+    resultPanel.innerHTML = '<span style="font-size:1.3rem;">Needs improvement</span><br>' + issues.join('<br>') +
+      '<br><br>Your chocolate may be dull, crumbly, or develop bloom. Try again!';
+  }
+}
+
+function checkOrder() {
+  let firstZ1 = -1, firstZ2 = -1, firstZ3 = -1;
+  for (let i = 0; i < dataPoints.length; i++) {
+    const t = dataPoints[i].temp;
+    if (t >= 43 && t <= 45 && firstZ1 === -1) firstZ1 = i;
+    if (t >= 25 && t <= 27 && firstZ2 === -1) firstZ2 = i;
+    if (t >= 31 && t <= 32 && firstZ3 === -1) firstZ3 = i;
+  }
+  return firstZ1 < firstZ2 && firstZ2 < firstZ3;
+}
+
+function celebrateAnimation() {
+  // Simple sparkle on the result panel
+  let count = 0;
+  const interval = setInterval(() => {
+    const sparkle = count % 2 === 0 ? ' \u2728' : '';
+    resultPanel.innerHTML = `<span style="font-size:1.8rem;">Perfect temper!${sparkle}</span><br>Glossy, snappy chocolate with stable Form V crystals.<br>Your chocolate will have a beautiful shine and satisfying snap.`;
+    count++;
+    if (count > 10) clearInterval(interval);
+  }, 400);
+}
+
+function reset() {
+  stopRecording();
+  dataPoints = [];
+  elapsed = 0;
+  stepsHit = [false, false, false];
+  zone1Time = zone2Time = zone3Time = 0;
+  stepEls.forEach(s => s.className = 'step step-pending');
+  finishBtn.style.display = 'none';
+  resultPanel.style.display = 'none';
+  tempSlider.value = 25;
+  updateDisplay();
+}
+
+tempSlider.addEventListener('input', updateDisplay);
+startBtn.addEventListener('click', startRecording);
+resetBtn.addEventListener('click', reset);
+finishBtn.addEventListener('click', evaluate);
+
+window.addEventListener('resize', () => { resize(); drawGraph(); });
+resize();
+updateDisplay();
+</script>
+</body>
+</html>

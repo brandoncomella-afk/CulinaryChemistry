@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solubility Curve Explorer — Chemistry We Cook</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #faf6f1;
+    color: #3d3229;
+    line-height: 1.6;
+  }
+  header {
+    background: linear-gradient(135deg, #c4775c 0%, #a85d42 100%);
+    color: #fff;
+    padding: 1.2rem 2rem;
+    text-align: center;
+  }
+  header h1 { font-size: 1.6rem; font-weight: 700; }
+  header p { font-size: 0.9rem; opacity: 0.9; margin-top: 0.25rem; }
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem;
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 1.5rem;
+  }
+  @media (max-width: 800px) {
+    .container { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 1.25rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+  .card h2 {
+    font-size: 1.1rem;
+    color: #a85d42;
+    margin-bottom: 0.75rem;
+    border-bottom: 2px solid #efe6dc;
+    padding-bottom: 0.4rem;
+  }
+  canvas { display: block; width: 100%; border-radius: 8px; }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.75rem 0;
+  }
+  .slider-row label { font-weight: 600; min-width: 110px; font-size: 0.9rem; }
+  .slider-row input[type=range] { flex: 1; accent-color: #a85d42; }
+  .slider-row .val {
+    min-width: 48px;
+    text-align: center;
+    font-weight: 700;
+    background: #f5ede5;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.95rem;
+  }
+  select, input[type=number] {
+    padding: 0.4rem 0.6rem;
+    border: 1.5px solid #d4c4b0;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    background: #faf6f1;
+  }
+  select { width: 100%; }
+  input[type=number] { width: 100px; }
+  .btn {
+    display: inline-block;
+    padding: 0.5rem 1.1rem;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: #a85d42; color: #fff; }
+  .btn-primary:hover { box-shadow: 0 3px 10px rgba(168,93,66,0.35); }
+  .btn-accent { background: #7a9a6e; color: #fff; }
+  .btn-accent:hover { box-shadow: 0 3px 10px rgba(122,154,110,0.35); }
+  .btn-warning { background: #d4a24e; color: #fff; }
+  .btn-warning:hover { box-shadow: 0 3px 10px rgba(212,162,78,0.35); }
+  .result-box {
+    margin-top: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 1rem;
+    text-align: center;
+    transition: background 0.3s;
+  }
+  .result-unsat { background: #e6f5e0; color: #3a7d2c; }
+  .result-sat { background: #fff5d6; color: #9a7b20; }
+  .result-super { background: #fde0e0; color: #b93232; }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+  }
+  .legend span {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  .legend .dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .crystal-canvas { margin-top: 0.5rem; }
+  .info-text { font-size: 0.85rem; color: #7a6b5d; margin-top: 0.5rem; }
+  .form-group { margin-bottom: 0.6rem; }
+  .form-group label { display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.2rem; }
+  .btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
+  .crystallize-info {
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+    color: #7a6b5d;
+    min-height: 1.4em;
+  }
+  .instructions {
+    background: #f5ede5;
+    border-left: 4px solid #a85d42;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    border-radius: 0 8px 8px 0;
+    font-size: 0.85rem;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Solubility Curve Explorer</h1>
+  <p>Chemistry We Cook &mdash; Rock Candy &amp; Solutions</p>
+</header>
+
+<div class="container">
+  <div>
+    <div class="instructions">
+      <strong>How to use:</strong> Drag the temperature slider to see how solubility changes. Choose a substance, enter grams of solute in 100 g water, and see if your solution is unsaturated, saturated, or supersaturated. Try the Rock Candy Mode to watch sugar crystallize as a solution cools!
+    </div>
+    <div class="card">
+      <h2>Solubility Curves</h2>
+      <canvas id="chartCanvas" width="700" height="420"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#d46a3a"></span> NaCl</span>
+        <span><span class="dot" style="background:#5a8fc2"></span> KNO&#x2083;</span>
+        <span><span class="dot" style="background:#8b5fb0"></span> Sucrose</span>
+        <span><span class="dot" style="background:#4aab6e"></span> Ce&#x2082;(SO&#x2084;)&#x2083;</span>
+      </div>
+      <div class="slider-row">
+        <label>Temperature:</label>
+        <input type="range" id="tempSlider" min="0" max="100" value="20">
+        <span class="val" id="tempVal">20 &deg;C</span>
+      </div>
+    </div>
+
+    <div class="card crystal-canvas" id="crystalCard" style="display:none;">
+      <h2>Crystal Formation</h2>
+      <canvas id="crystalCanvas" width="700" height="200"></canvas>
+      <p class="crystallize-info" id="crystalInfo"></p>
+    </div>
+
+    <div class="card crystal-canvas" id="rockCandyCard" style="display:none;">
+      <h2>Rock Candy Cooling Simulation</h2>
+      <canvas id="rockCandyCanvas" width="700" height="260"></canvas>
+      <p class="crystallize-info" id="rockCandyInfo"></p>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Solution Builder</h2>
+      <div class="form-group">
+        <label>Substance:</label>
+        <select id="substanceSelect">
+          <option value="NaCl">NaCl (table salt)</option>
+          <option value="KNO3">KNO&#x2083; (potassium nitrate)</option>
+          <option value="Sucrose" selected>Sucrose (sugar)</option>
+          <option value="Ce2SO43">Ce&#x2082;(SO&#x2084;)&#x2083;</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Grams of solute (per 100 g water):</label>
+        <input type="number" id="gramsInput" min="0" max="600" value="200" step="1">
+      </div>
+      <div class="form-group">
+        <label>Solubility at <span id="solTempLabel">20</span> &deg;C:</label>
+        <span id="solubilityDisplay" style="font-weight:700;font-size:1.05rem;">--</span> g / 100 g water
+      </div>
+      <div id="resultBox" class="result-box result-unsat">--</div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="seedBtn" style="display:none;">Add Seed Crystal</button>
+        <button class="btn btn-warning" id="rockCandyBtn">Rock Candy Mode</button>
+      </div>
+      <p class="crystallize-info" id="excessInfo"></p>
+    </div>
+
+    <div class="card" style="margin-top:1rem;">
+      <h2>Solubility at Selected Temp</h2>
+      <table style="width:100%;font-size:0.85rem;border-collapse:collapse;">
+        <thead>
+          <tr style="border-bottom:2px solid #efe6dc;">
+            <th style="text-align:left;padding:0.3rem;">Substance</th>
+            <th style="text-align:right;padding:0.3rem;">g / 100 g H&#x2082;O</th>
+          </tr>
+        </thead>
+        <tbody id="solTable"></tbody>
+      </table>
+    </div>
+
+    <div class="card" style="margin-top:1rem;">
+      <h2>Key Concepts</h2>
+      <p class="info-text"><strong>Unsaturated:</strong> More solute can dissolve.</p>
+      <p class="info-text"><strong>Saturated:</strong> Maximum solute dissolved at this temperature.</p>
+      <p class="info-text"><strong>Supersaturated:</strong> More solute than should dissolve &mdash; unstable! A seed crystal triggers crystallization.</p>
+      <p class="info-text" style="margin-top:0.5rem;"><strong>Rock Candy:</strong> Sugar dissolved at high temp becomes supersaturated when cooled, forming crystals on a string.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {
+  NaCl:     { temps: [0,20,40,60,80,100], sol: [35.7,36.0,36.6,37.3,38.4,39.2], color: '#d46a3a' },
+  KNO3:     { temps: [0,20,40,60,80,100], sol: [13.3,31.6,63.9,110,169,246],     color: '#5a8fc2' },
+  Sucrose:  { temps: [0,20,40,60,80,100], sol: [179,204,238,287,362,487],         color: '#8b5fb0' },
+  Ce2SO43:  { temps: [0,20,40,60,80,100], sol: [21.4,10.1,6.8,4.5,3.6,2.5],      color: '#4aab6e' }
+};
+const LABELS = { NaCl:'NaCl', KNO3:'KNO\u2083', Sucrose:'Sucrose', Ce2SO43:'Ce\u2082(SO\u2084)\u2083' };
+
+function lerp(temps, sol, t) {
+  if (t <= temps[0]) return sol[0];
+  if (t >= temps[temps.length-1]) return sol[sol.length-1];
+  for (let i = 0; i < temps.length-1; i++) {
+    if (t >= temps[i] && t <= temps[i+1]) {
+      const frac = (t - temps[i]) / (temps[i+1] - temps[i]);
+      return sol[i] + frac * (sol[i+1] - sol[i]);
+    }
+  }
+  return sol[sol.length-1];
+}
+
+const chartCanvas = document.getElementById('chartCanvas');
+const ctx = chartCanvas.getContext('2d');
+const tempSlider = document.getElementById('tempSlider');
+const tempVal = document.getElementById('tempVal');
+const substanceSelect = document.getElementById('substanceSelect');
+const gramsInput = document.getElementById('gramsInput');
+const resultBox = document.getElementById('resultBox');
+const seedBtn = document.getElementById('seedBtn');
+const rockCandyBtn = document.getElementById('rockCandyBtn');
+const solTempLabel = document.getElementById('solTempLabel');
+const solubilityDisplay = document.getElementById('solubilityDisplay');
+const excessInfo = document.getElementById('excessInfo');
+const solTable = document.getElementById('solTable');
+
+const MARGIN = { top: 30, right: 20, bottom: 50, left: 65 };
+let W, H;
+
+function resize() {
+  const rect = chartCanvas.getBoundingClientRect();
+  chartCanvas.width = rect.width * devicePixelRatio;
+  chartCanvas.height = 420 * devicePixelRatio;
+  chartCanvas.style.height = '420px';
+  W = chartCanvas.width;
+  H = chartCanvas.height;
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+
+function xPos(t) {
+  const w = chartCanvas.width / devicePixelRatio;
+  return MARGIN.left + (t / 100) * (w - MARGIN.left - MARGIN.right);
+}
+function yPos(s) {
+  const h = 420;
+  const maxS = 500;
+  return MARGIN.top + (1 - s / maxS) * (h - MARGIN.top - MARGIN.bottom);
+}
+
+function drawChart() {
+  const w = chartCanvas.width / devicePixelRatio;
+  const h = 420;
+  ctx.clearRect(0, 0, w, h);
+
+  // Grid
+  ctx.strokeStyle = '#e8ddd0';
+  ctx.lineWidth = 1;
+  for (let t = 0; t <= 100; t += 20) {
+    ctx.beginPath();
+    ctx.moveTo(xPos(t), MARGIN.top);
+    ctx.lineTo(xPos(t), h - MARGIN.bottom);
+    ctx.stroke();
+  }
+  for (let s = 0; s <= 500; s += 50) {
+    ctx.beginPath();
+    ctx.moveTo(MARGIN.left, yPos(s));
+    ctx.lineTo(w - MARGIN.right, yPos(s));
+    ctx.stroke();
+  }
+
+  // Axes
+  ctx.strokeStyle = '#8a7a6a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(MARGIN.left, MARGIN.top);
+  ctx.lineTo(MARGIN.left, h - MARGIN.bottom);
+  ctx.lineTo(w - MARGIN.right, h - MARGIN.bottom);
+  ctx.stroke();
+
+  // Labels
+  ctx.fillStyle = '#5a4a3a';
+  ctx.font = '12px Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  for (let t = 0; t <= 100; t += 20) {
+    ctx.fillText(t + '\u00b0C', xPos(t), h - MARGIN.bottom + 20);
+  }
+  ctx.textAlign = 'right';
+  for (let s = 0; s <= 500; s += 100) {
+    ctx.fillText(s, MARGIN.left - 8, yPos(s) + 4);
+  }
+  ctx.save();
+  ctx.translate(16, h / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 12px Segoe UI, sans-serif';
+  ctx.fillText('Solubility (g / 100 g H\u2082O)', 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'center';
+  ctx.fillText('Temperature', w / 2, h - 6);
+
+  // Curves
+  for (const key in DATA) {
+    const d = DATA[key];
+    ctx.strokeStyle = d.color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let t = 0; t <= 100; t += 0.5) {
+      const s = lerp(d.temps, d.sol, t);
+      const x = xPos(t), y = yPos(s);
+      t === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    // Data points
+    ctx.fillStyle = d.color;
+    for (let i = 0; i < d.temps.length; i++) {
+      ctx.beginPath();
+      ctx.arc(xPos(d.temps[i]), yPos(d.sol[i]), 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Temperature line
+  const temp = +tempSlider.value;
+  ctx.strokeStyle = 'rgba(180,80,40,0.6)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.moveTo(xPos(temp), MARGIN.top);
+  ctx.lineTo(xPos(temp), h - MARGIN.bottom);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Highlight selected substance point
+  const sub = substanceSelect.value;
+  const d = DATA[sub];
+  const solAtTemp = lerp(d.temps, d.sol, temp);
+  ctx.fillStyle = d.color;
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(xPos(temp), yPos(solAtTemp), 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // User's solution point
+  const grams = +gramsInput.value;
+  if (grams > 0 && grams <= 500) {
+    ctx.fillStyle = '#c43c3c';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(xPos(temp), yPos(grams), 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#c43c3c';
+    ctx.font = 'bold 11px Segoe UI, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Your solution', xPos(temp) + 10, yPos(grams) - 4);
+  }
+}
+
+function updateResult() {
+  const temp = +tempSlider.value;
+  const sub = substanceSelect.value;
+  const grams = +gramsInput.value;
+  const d = DATA[sub];
+  const sol = lerp(d.temps, d.sol, temp);
+
+  solTempLabel.textContent = temp;
+  solubilityDisplay.textContent = sol.toFixed(1);
+
+  // Update table
+  let html = '';
+  for (const key in DATA) {
+    const s = lerp(DATA[key].temps, DATA[key].sol, temp);
+    html += `<tr style="border-bottom:1px solid #f0e8df;">
+      <td style="padding:0.3rem;"><span style="color:${DATA[key].color};font-weight:700;">\u25CF</span> ${LABELS[key]}</td>
+      <td style="text-align:right;padding:0.3rem;font-weight:600;">${s.toFixed(1)}</td>
+    </tr>`;
+  }
+  solTable.innerHTML = html;
+
+  if (grams <= 0) {
+    resultBox.textContent = 'Enter grams of solute above';
+    resultBox.className = 'result-box result-unsat';
+    seedBtn.style.display = 'none';
+    excessInfo.textContent = '';
+    return;
+  }
+
+  const diff = grams - sol;
+  if (diff < -0.5) {
+    resultBox.textContent = 'UNSATURATED';
+    resultBox.className = 'result-box result-unsat';
+    seedBtn.style.display = 'none';
+    excessInfo.textContent = `You could dissolve ${(-diff).toFixed(1)} more grams.`;
+  } else if (diff <= 0.5) {
+    resultBox.textContent = 'SATURATED';
+    resultBox.className = 'result-box result-sat';
+    seedBtn.style.display = 'none';
+    excessInfo.textContent = 'Right at the limit!';
+  } else {
+    resultBox.textContent = 'SUPERSATURATED';
+    resultBox.className = 'result-box result-super';
+    seedBtn.style.display = 'inline-block';
+    excessInfo.textContent = `${diff.toFixed(1)} g above the solubility limit \u2014 unstable!`;
+  }
+}
+
+function update() {
+  tempVal.innerHTML = tempSlider.value + ' &deg;C';
+  drawChart();
+  updateResult();
+}
+
+tempSlider.addEventListener('input', update);
+substanceSelect.addEventListener('change', update);
+gramsInput.addEventListener('input', update);
+
+// Crystal animation
+let crystalAnim = null;
+seedBtn.addEventListener('click', () => {
+  const temp = +tempSlider.value;
+  const sub = substanceSelect.value;
+  const grams = +gramsInput.value;
+  const sol = lerp(DATA[sub].temps, DATA[sub].sol, temp);
+  const excess = grams - sol;
+  if (excess <= 0) return;
+
+  document.getElementById('crystalCard').style.display = 'block';
+  const cc = document.getElementById('crystalCanvas');
+  const cctx = cc.getContext('2d');
+  const cw = cc.getBoundingClientRect().width;
+  cc.width = cw * devicePixelRatio;
+  cc.height = 200 * devicePixelRatio;
+  cc.style.height = '200px';
+  cctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+
+  const crystals = [];
+  const maxCrystals = Math.min(Math.floor(excess / 2), 80);
+  let count = 0;
+  if (crystalAnim) cancelAnimationFrame(crystalAnim);
+
+  document.getElementById('crystalInfo').textContent =
+    `Seed crystal added! ${excess.toFixed(1)} g of ${LABELS[sub]} is crystallizing out...`;
+
+  function addCrystal() {
+    crystals.push({
+      x: Math.random() * (cw - 40) + 20,
+      y: Math.random() * 160 + 20,
+      size: Math.random() * 8 + 4,
+      angle: Math.random() * Math.PI,
+      alpha: 0,
+      color: DATA[sub].color
+    });
+  }
+
+  function drawCrystals() {
+    cctx.clearRect(0, 0, cw, 200);
+    // Solution background
+    cctx.fillStyle = '#e8f0fa';
+    cctx.fillRect(0, 0, cw, 200);
+    cctx.fillStyle = '#c8d8ee';
+    cctx.font = '11px Segoe UI, sans-serif';
+    cctx.textAlign = 'center';
+    cctx.fillText('Solution', cw / 2, 190);
+
+    for (const c of crystals) {
+      c.alpha = Math.min(c.alpha + 0.03, 1);
+      cctx.save();
+      cctx.translate(c.x, c.y);
+      cctx.rotate(c.angle);
+      cctx.globalAlpha = c.alpha;
+      cctx.fillStyle = c.color;
+      // Diamond shape
+      cctx.beginPath();
+      cctx.moveTo(0, -c.size);
+      cctx.lineTo(c.size * 0.6, 0);
+      cctx.lineTo(0, c.size);
+      cctx.lineTo(-c.size * 0.6, 0);
+      cctx.closePath();
+      cctx.fill();
+      cctx.globalAlpha = 1;
+      cctx.restore();
+    }
+
+    if (count < maxCrystals) {
+      if (count % 2 === 0) addCrystal();
+      count++;
+      crystalAnim = requestAnimationFrame(drawCrystals);
+    } else {
+      document.getElementById('crystalInfo').textContent =
+        `Crystallization complete! ${excess.toFixed(1)} g of ${LABELS[sub]} formed crystals. Solution is now saturated at ${temp}\u00b0C.`;
+    }
+  }
+  drawCrystals();
+});
+
+// Rock Candy Mode
+let rcAnim = null;
+rockCandyBtn.addEventListener('click', () => {
+  document.getElementById('rockCandyCard').style.display = 'block';
+  const rc = document.getElementById('rockCandyCanvas');
+  const rctx = rc.getContext('2d');
+  const rw = rc.getBoundingClientRect().width;
+  rc.width = rw * devicePixelRatio;
+  rc.height = 260 * devicePixelRatio;
+  rc.style.height = '260px';
+  rctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+
+  const startSol = lerp(DATA.Sucrose.temps, DATA.Sucrose.sol, 100); // 487
+  const grams = startSol; // fully saturated at 100
+  const info = document.getElementById('rockCandyInfo');
+  let frame = 0;
+  const totalFrames = 240;
+  if (rcAnim) cancelAnimationFrame(rcAnim);
+
+  const crystals = [];
+
+  function draw() {
+    const progress = Math.min(frame / totalFrames, 1);
+    const currentTemp = 100 - progress * 80; // 100 -> 20
+    const currentSol = lerp(DATA.Sucrose.temps, DATA.Sucrose.sol, currentTemp);
+    const excess = Math.max(0, grams - currentSol);
+
+    rctx.clearRect(0, 0, rw, 260);
+
+    // Jar
+    const jarX = 40, jarY = 20, jarW = 120, jarH = 200;
+    rctx.fillStyle = '#e0d8f0';
+    rctx.fillRect(jarX, jarY, jarW, jarH);
+    rctx.strokeStyle = '#8b7aaa';
+    rctx.lineWidth = 2;
+    rctx.strokeRect(jarX, jarY, jarW, jarH);
+
+    // Solution level
+    const solLevel = jarH * 0.85;
+    rctx.fillStyle = `rgba(180,140,220,${0.3 + 0.3 * (1 - progress)})`;
+    rctx.fillRect(jarX + 2, jarY + jarH - solLevel, jarW - 4, solLevel);
+
+    // String
+    rctx.strokeStyle = '#aaa';
+    rctx.lineWidth = 1.5;
+    rctx.beginPath();
+    rctx.moveTo(jarX + jarW / 2, jarY);
+    rctx.lineTo(jarX + jarW / 2, jarY + jarH - 30);
+    rctx.stroke();
+
+    // Crystals on string
+    const numCrystals = Math.floor(excess / 10);
+    while (crystals.length < Math.min(numCrystals, 30)) {
+      crystals.push({
+        dy: Math.random() * (jarH - 60) + 20,
+        dx: (Math.random() - 0.5) * 20,
+        size: 0,
+        maxSize: Math.random() * 6 + 3
+      });
+    }
+    for (const c of crystals) {
+      c.size = Math.min(c.size + 0.15, c.maxSize);
+      rctx.fillStyle = '#8b5fb0';
+      rctx.save();
+      rctx.translate(jarX + jarW / 2 + c.dx, jarY + c.dy);
+      rctx.beginPath();
+      rctx.moveTo(0, -c.size);
+      rctx.lineTo(c.size * 0.6, 0);
+      rctx.lineTo(0, c.size);
+      rctx.lineTo(-c.size * 0.6, 0);
+      rctx.closePath();
+      rctx.fill();
+      rctx.restore();
+    }
+
+    // Graph on the right
+    const gx = 200, gy = 20, gw = rw - 220, gh = 200;
+    rctx.fillStyle = '#faf6f1';
+    rctx.fillRect(gx, gy, gw, gh);
+    rctx.strokeStyle = '#d4c4b0';
+    rctx.lineWidth = 1;
+    rctx.strokeRect(gx, gy, gw, gh);
+
+    // Axes labels
+    rctx.fillStyle = '#7a6b5d';
+    rctx.font = '10px Segoe UI, sans-serif';
+    rctx.textAlign = 'center';
+    rctx.fillText('Temperature (\u00b0C)', gx + gw / 2, gy + gh + 16);
+    for (let t = 20; t <= 100; t += 20) {
+      const px = gx + ((t - 20) / 80) * gw;
+      rctx.fillText(t, px, gy + gh + 12);
+    }
+    rctx.textAlign = 'right';
+    rctx.fillText('0', gx - 4, gy + gh);
+    rctx.fillText(Math.round(grams), gx - 4, gy + 10);
+
+    // Solubility curve
+    rctx.strokeStyle = '#8b5fb0';
+    rctx.lineWidth = 2;
+    rctx.beginPath();
+    for (let t = 20; t <= 100; t += 1) {
+      const s = lerp(DATA.Sucrose.temps, DATA.Sucrose.sol, t);
+      const px = gx + ((t - 20) / 80) * gw;
+      const py = gy + gh - (s / grams) * gh;
+      t === 20 ? rctx.moveTo(px, py) : rctx.lineTo(px, py);
+    }
+    rctx.stroke();
+
+    // Current point
+    const cpx = gx + ((currentTemp - 20) / 80) * gw;
+    const cpy = gy + gh - (grams / grams) * gh;
+    const spy = gy + gh - (currentSol / grams) * gh;
+    // Excess region
+    if (excess > 0) {
+      rctx.fillStyle = 'rgba(200,60,60,0.15)';
+      rctx.fillRect(cpx - 2, cpy, 4, spy - cpy);
+    }
+    rctx.fillStyle = '#c43c3c';
+    rctx.beginPath();
+    rctx.arc(cpx, cpy, 5, 0, Math.PI * 2);
+    rctx.fill();
+
+    // Text info
+    rctx.fillStyle = '#3d3229';
+    rctx.font = 'bold 11px Segoe UI, sans-serif';
+    rctx.textAlign = 'left';
+    rctx.fillText(`Temp: ${currentTemp.toFixed(0)}\u00b0C`, gx + 8, gy + gh + 36);
+    rctx.fillText(`Solubility: ${currentSol.toFixed(0)} g`, gx + gw / 3, gy + gh + 36);
+    rctx.fillText(`Crystals: ${excess.toFixed(0)} g`, gx + 2 * gw / 3, gy + gh + 36);
+
+    info.textContent = progress < 1
+      ? `Cooling... ${currentTemp.toFixed(0)}\u00b0C \u2014 ${excess.toFixed(0)} g of sugar crystallizing`
+      : `Cooling complete! ${excess.toFixed(0)} g of sugar formed crystals. That\u2019s your rock candy!`;
+
+    frame++;
+    if (frame <= totalFrames + 30) {
+      rcAnim = requestAnimationFrame(draw);
+    }
+  }
+  frame = 0;
+  crystals.length = 0;
+  draw();
+});
+
+window.addEventListener('resize', () => { resize(); update(); });
+resize();
+update();
+</script>
+</body>
+</html>

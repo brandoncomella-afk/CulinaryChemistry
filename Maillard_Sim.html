@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Browning Reaction Explorer — Chemistry We Cook</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #faf6f1; color: #3d3229; line-height: 1.6;
+  }
+  header {
+    background: linear-gradient(135deg, #b8860b 0%, #d4a24e 100%);
+    color: #fff; padding: 1.2rem 2rem; text-align: center;
+  }
+  header h1 { font-size: 1.6rem; }
+  header p { font-size: 0.9rem; opacity: 0.9; margin-top: 0.25rem; }
+  .container {
+    max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
+  }
+  @media (max-width: 800px) { .container { grid-template-columns: 1fr; } }
+  .card {
+    background: #fff; border-radius: 12px; padding: 1.25rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+  .card h2 {
+    font-size: 1.05rem; color: #8b6914; margin-bottom: 0.6rem;
+    border-bottom: 2px solid #efe6dc; padding-bottom: 0.35rem;
+  }
+  .full-width { grid-column: 1 / -1; }
+  canvas { display: block; border-radius: 8px; }
+  .slider-row {
+    display: flex; align-items: center; gap: 0.75rem; margin: 0.75rem 0;
+  }
+  .slider-row label { font-weight: 600; min-width: 100px; font-size: 0.9rem; }
+  .slider-row input[type=range] { flex: 1; accent-color: #b8860b; }
+  .slider-row .val {
+    min-width: 52px; text-align: center; font-weight: 700;
+    background: #f5ede5; padding: 2px 8px; border-radius: 6px; font-size: 0.95rem;
+  }
+  select {
+    padding: 0.45rem 0.65rem; border: 1.5px solid #d4c4b0; border-radius: 6px;
+    font-size: 0.95rem; background: #faf6f1; width: 100%;
+  }
+  .food-display {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 200px; position: relative;
+  }
+  .food-item {
+    width: 160px; height: 120px; border-radius: 16px;
+    transition: background 0.4s, box-shadow 0.3s;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 1.1rem; color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.4);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+  }
+  .steam {
+    position: absolute; top: 10px; width: 100%; text-align: center;
+    font-size: 1.8rem; opacity: 0; transition: opacity 0.5s;
+    pointer-events: none;
+  }
+  .steam.visible { opacity: 0.6; animation: steamFloat 2s ease-in-out infinite; }
+  @keyframes steamFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  .zone-bar {
+    height: 28px; border-radius: 6px; position: relative; margin: 0.3rem 0;
+    display: flex; align-items: center; padding: 0 0.5rem;
+    font-size: 0.78rem; font-weight: 600; color: #fff;
+  }
+  .zone-marker {
+    position: absolute; top: -4px; bottom: -4px; width: 3px;
+    background: #c43c3c; border-radius: 2px; transition: left 0.3s;
+    z-index: 2;
+  }
+  .compound-list {
+    display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem;
+  }
+  .compound-tag {
+    padding: 0.2rem 0.5rem; border-radius: 5px; font-size: 0.78rem; font-weight: 600;
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  .ct-active { background: #d4e8d0; color: #2d6a1e; transform: scale(1); }
+  .ct-inactive { background: #eee; color: #bbb; transform: scale(0.95); }
+  .reaction-badge {
+    display: inline-block; padding: 0.3rem 0.8rem; border-radius: 8px;
+    font-weight: 700; font-size: 0.95rem; margin-top: 0.5rem;
+  }
+  .rb-maillard { background: #8b4513; color: #fff; }
+  .rb-caramel { background: #d4a24e; color: #fff; }
+  .rb-both { background: linear-gradient(90deg, #8b4513, #d4a24e); color: #fff; }
+  .rb-none { background: #ddd; color: #888; }
+  .rb-burn { background: #333; color: #ff6b6b; }
+  .info-text { font-size: 0.85rem; color: #7a6b5d; margin-top: 0.4rem; }
+  .counter {
+    font-size: 2rem; font-weight: 800; text-align: center; margin: 0.5rem 0;
+    color: #8b6914;
+  }
+  .counter-label { text-align: center; font-size: 0.85rem; color: #7a6b5d; }
+  .instructions {
+    background: #f5ede5; border-left: 4px solid #b8860b;
+    padding: 0.75rem 1rem; border-radius: 0 8px 8px 0; font-size: 0.85rem;
+  }
+  .temp-zones-visual {
+    position: relative; height: 36px; border-radius: 8px; overflow: hidden;
+    margin: 0.75rem 0; background: #eee;
+  }
+  .tz-segment {
+    position: absolute; top: 0; bottom: 0;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Browning Reaction Explorer</h1>
+  <p>Chemistry We Cook &mdash; Maillard Reaction &amp; Caramelization</p>
+</header>
+
+<div class="container">
+  <div class="card full-width">
+    <div class="instructions">
+      <strong>Explore:</strong> Select a food, then drag the temperature slider to see how browning reactions transform it. Watch the food change color, track flavor compounds, and learn the difference between the Maillard reaction and caramelization.
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Cooking Surface</h2>
+    <div style="margin-bottom:0.5rem;">
+      <label style="font-weight:600;font-size:0.9rem;">Food:</label>
+      <select id="foodSelect">
+        <option value="bread">Bread (high starch, moderate protein)</option>
+        <option value="steak">Steak (high protein, low sugar)</option>
+        <option value="onions">Onions (moderate sugar, low protein)</option>
+        <option value="sugar">Sugar (pure sucrose)</option>
+        <option value="marshmallow">Marshmallow (sugar + gelatin)</option>
+      </select>
+    </div>
+    <div class="food-display" id="foodDisplay">
+      <div class="steam" id="steam">~ ~ ~</div>
+      <div class="food-item" id="foodItem">Bread</div>
+    </div>
+    <div class="slider-row">
+      <label>Temperature:</label>
+      <input type="range" id="tempSlider" min="20" max="250" value="20" step="1">
+      <span class="val" id="tempVal">20 &deg;C</span>
+    </div>
+
+    <h2 style="margin-top:1rem;">Temperature Zones</h2>
+    <div class="temp-zones-visual" id="zoneBar">
+      <div class="tz-segment" style="left:0%;width:34.8%;background:#e8ddd0;" title="20-100°C: Raw / Drying"></div>
+      <div class="tz-segment" style="left:34.8%;width:17.4%;background:#e8b84a;" title="100-140°C: Steam / Drying"></div>
+      <div class="tz-segment" style="left:52.2%;width:8.7%;background:#c47a20;" title="140-160°C: Maillard begins"></div>
+      <div class="tz-segment" style="left:60.9%;width:8.7%;background:#8b4513;" title="160-180°C: Maillard + Caramelization"></div>
+      <div class="tz-segment" style="left:69.6%;width:8.7%;background:#6b3410;" title="180-200°C: Deep browning"></div>
+      <div class="tz-segment" style="left:78.3%;width:21.7%;background:#2a1a0a;" title="200-250°C: Burning"></div>
+      <div class="zone-marker" id="zoneMarker" style="left:0%"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:#7a6b5d;">
+      <span>20&deg;C</span><span>100&deg;C</span><span>140&deg;C</span><span>180&deg;C</span><span>200&deg;C</span><span>250&deg;C</span>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Dominant Reaction</h2>
+      <div id="reactionBadge" class="reaction-badge rb-none">No reaction (too cool)</div>
+      <p class="info-text" id="reactionDesc">Below 100&deg;C, water is evaporating. No browning yet.</p>
+
+      <h2 style="margin-top:1rem;">Food Composition</h2>
+      <div id="compositionInfo"></div>
+    </div>
+
+    <div class="card" style="margin-top:1rem;">
+      <h2>Flavor Compounds Formed</h2>
+      <div class="counter" id="compoundCount">0</div>
+      <div class="counter-label">estimated distinct aroma/flavor compounds</div>
+      <div class="compound-list" id="compoundList"></div>
+    </div>
+
+    <div class="card" style="margin-top:1rem;">
+      <h2>What's Happening</h2>
+      <p class="info-text" id="detailPanel">Adjust the temperature to begin.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const FOODS = {
+  bread: {
+    name: 'Bread', protein: 0.6, sugar: 0.4, rawColor: '#e8d5a8',
+    desc: 'Wheat proteins + starch sugars. Great for Maillard crust formation.'
+  },
+  steak: {
+    name: 'Steak', protein: 0.9, sugar: 0.1, rawColor: '#c44a4a',
+    desc: 'Rich in amino acids (protein). Maillard reaction dominates the sear.'
+  },
+  onions: {
+    name: 'Onions', protein: 0.15, sugar: 0.7, rawColor: '#e8e0c8',
+    desc: 'High natural sugars. Caramelization creates deep sweetness.'
+  },
+  sugar: {
+    name: 'Sugar', protein: 0.0, sugar: 1.0, rawColor: '#f5f0e8',
+    desc: 'Pure sucrose. Only caramelization occurs (no amino acids for Maillard).'
+  },
+  marshmallow: {
+    name: 'Marshmallow', protein: 0.3, sugar: 0.8, rawColor: '#f8f4f0',
+    desc: 'Sugar + gelatin protein. Both reactions contribute to toasting.'
+  }
+};
+
+const COMPOUNDS = [
+  { name: 'Melanoidins', minTemp: 140, desc: 'Brown polymers (color)', type: 'maillard' },
+  { name: 'Pyrazines', minTemp: 150, desc: 'Roasty, nutty aroma', type: 'maillard' },
+  { name: 'Furanones', minTemp: 145, desc: 'Caramel, sweet notes', type: 'both' },
+  { name: 'Strecker aldehydes', minTemp: 155, desc: 'Malty, bready', type: 'maillard' },
+  { name: 'Diacetyl', minTemp: 140, desc: 'Buttery flavor', type: 'maillard' },
+  { name: 'Furfural', minTemp: 160, desc: 'Toasty, bread crust', type: 'caramel' },
+  { name: 'Hydroxymethylfurfural', minTemp: 165, desc: 'Bitter-sweet (HMF)', type: 'caramel' },
+  { name: 'Maltol', minTemp: 160, desc: 'Sweet, cotton-candy', type: 'caramel' },
+  { name: 'Thiophenes', minTemp: 170, desc: 'Meaty, savory (in protein-rich foods)', type: 'maillard' },
+  { name: 'Pyrroles', minTemp: 175, desc: 'Cereal-like aroma', type: 'maillard' },
+  { name: 'Acetaldehyde', minTemp: 150, desc: 'Fruity, pungent', type: 'both' },
+  { name: 'Isovaleraldehyde', minTemp: 160, desc: 'Cheesy, fermented', type: 'maillard' },
+  { name: 'Caramelans', minTemp: 170, desc: 'Deep caramel color', type: 'caramel' },
+  { name: 'Acrylamide', minTemp: 190, desc: 'Forms in starchy foods (concern)', type: 'maillard' },
+  { name: 'Polycyclic aromatics', minTemp: 210, desc: 'Charring byproducts', type: 'burn' },
+];
+
+const tempSlider = document.getElementById('tempSlider');
+const tempVal = document.getElementById('tempVal');
+const foodSelect = document.getElementById('foodSelect');
+const foodItem = document.getElementById('foodItem');
+const steamEl = document.getElementById('steam');
+const reactionBadge = document.getElementById('reactionBadge');
+const reactionDesc = document.getElementById('reactionDesc');
+const compoundCount = document.getElementById('compoundCount');
+const compoundList = document.getElementById('compoundList');
+const detailPanel = document.getElementById('detailPanel');
+const compositionInfo = document.getElementById('compositionInfo');
+const zoneMarker = document.getElementById('zoneMarker');
+
+function lerpColor(c1, c2, t) {
+  const r1 = parseInt(c1.slice(1,3),16), g1 = parseInt(c1.slice(3,5),16), b1 = parseInt(c1.slice(5,7),16);
+  const r2 = parseInt(c2.slice(1,3),16), g2 = parseInt(c2.slice(3,5),16), b2 = parseInt(c2.slice(5,7),16);
+  const r = Math.round(r1 + (r2-r1)*t), g = Math.round(g1 + (g2-g1)*t), b = Math.round(b1 + (b2-b1)*t);
+  return `rgb(${r},${g},${b})`;
+}
+
+function update() {
+  const temp = +tempSlider.value;
+  const food = FOODS[foodSelect.value];
+  tempVal.innerHTML = temp + ' &deg;C';
+
+  // Zone marker
+  const pct = ((temp - 20) / (250 - 20)) * 100;
+  zoneMarker.style.left = pct + '%';
+
+  // Food color
+  let color;
+  if (temp < 100) color = food.rawColor;
+  else if (temp < 140) color = lerpColor(food.rawColor, '#d4b060', (temp-100)/40);
+  else if (temp < 160) color = lerpColor('#d4b060', '#b8862a', (temp-140)/20);
+  else if (temp < 180) color = lerpColor('#b8862a', '#7a4a15', (temp-160)/20);
+  else if (temp < 200) color = lerpColor('#7a4a15', '#4a2a0a', (temp-180)/20);
+  else color = lerpColor('#4a2a0a', '#1a0a00', Math.min((temp-200)/50, 1));
+  foodItem.style.background = color;
+  foodItem.textContent = food.name;
+
+  // Steam
+  steamEl.className = (temp >= 80 && temp < 160) ? 'steam visible' : 'steam';
+
+  // Shadow glow for burning
+  if (temp > 200) {
+    foodItem.style.boxShadow = `0 0 ${(temp-200)/3}px rgba(255,80,20,0.6)`;
+  } else {
+    foodItem.style.boxShadow = '0 4px 15px rgba(0,0,0,0.15)';
+  }
+
+  // Dominant reaction
+  const hasMaillard = food.protein > 0.05;
+  const hasCaramel = food.sugar > 0.05;
+  let dominant, badge, desc;
+
+  if (temp < 100) {
+    dominant = 'none'; badge = 'rb-none';
+    desc = 'Below 100\u00b0C: water evaporating, no browning reactions yet.';
+  } else if (temp < 140) {
+    dominant = 'none'; badge = 'rb-none';
+    desc = 'Drying phase (100\u2013140\u00b0C). Surface water evaporating. Approaching Maillard threshold.';
+  } else if (temp < 160) {
+    if (hasMaillard) { dominant = 'Maillard'; badge = 'rb-maillard'; }
+    else { dominant = 'No Maillard (no protein)'; badge = 'rb-none'; }
+    desc = 'Maillard reaction begins (140\u2013160\u00b0C). Amino acids react with reducing sugars.';
+  } else if (temp < 180) {
+    if (hasMaillard && hasCaramel) { dominant = 'Both Maillard & Caramelization'; badge = 'rb-both'; }
+    else if (hasMaillard) { dominant = 'Maillard'; badge = 'rb-maillard'; }
+    else if (hasCaramel) { dominant = 'Caramelization'; badge = 'rb-caramel'; }
+    else { dominant = 'Minimal'; badge = 'rb-none'; }
+    desc = 'Overlap zone (160\u2013180\u00b0C). Both Maillard and caramelization are active. Peak flavor development!';
+  } else if (temp < 200) {
+    if (hasCaramel) { dominant = 'Caramelization'; badge = 'rb-caramel'; }
+    else if (hasMaillard) { dominant = 'Maillard (advanced)'; badge = 'rb-maillard'; }
+    else { dominant = 'Minimal'; badge = 'rb-none'; }
+    desc = 'Deep browning (180\u2013200\u00b0C). Caramelization dominates. Sugars decompose into complex flavors.';
+  } else {
+    dominant = 'BURNING / Charring'; badge = 'rb-burn';
+    desc = 'Above 200\u00b0C: Pyrolysis! Carbon compounds breaking down. Bitter, acrid flavors. Pull it off the heat!';
+  }
+
+  reactionBadge.textContent = dominant;
+  reactionBadge.className = 'reaction-badge ' + badge;
+  reactionDesc.textContent = desc;
+
+  // Compounds
+  let active = [];
+  for (const c of COMPOUNDS) {
+    let isActive = temp >= c.minTemp;
+    if (c.type === 'maillard' && !hasMaillard) isActive = false;
+    if (c.type === 'caramel' && !hasCaramel) isActive = false;
+    if (c.type === 'burn' && temp < 200) isActive = false;
+    active.push({ ...c, active: isActive });
+  }
+
+  const count = active.filter(c => c.active).length;
+  // Simulate many more at higher temps
+  const bonusCount = temp > 140 ? Math.floor((temp - 140) * 2.5 * (food.protein + food.sugar)) : 0;
+  compoundCount.textContent = count + bonusCount;
+
+  compoundList.innerHTML = active.map(c =>
+    `<span class="compound-tag ${c.active ? 'ct-active' : 'ct-inactive'}" title="${c.desc}">${c.name}</span>`
+  ).join('');
+
+  // Composition
+  compositionInfo.innerHTML = `
+    <p class="info-text"><strong>${food.name}:</strong> ${food.desc}</p>
+    <p class="info-text">Protein: ${'#'.repeat(Math.round(food.protein * 10))}${'_'.repeat(10 - Math.round(food.protein * 10))} (${(food.protein*100).toFixed(0)}%)</p>
+    <p class="info-text">Sugar: ${'#'.repeat(Math.round(food.sugar * 10))}${'_'.repeat(10 - Math.round(food.sugar * 10))} (${(food.sugar*100).toFixed(0)}%)</p>
+  `;
+
+  // Detail panel
+  let detail;
+  if (temp < 60) detail = 'Room temperature to warm. Food is raw. No chemical reactions happening on the surface.';
+  else if (temp < 100) detail = `Warming up (${temp}\u00b0C). Proteins may begin to denature. Fats melting. Water starting to evaporate near 100\u00b0C.`;
+  else if (temp < 140) detail = `Drying phase (${temp}\u00b0C). Surface water boiling off as steam. The surface must dry before browning can begin \u2014 water keeps the surface at 100\u00b0C.`;
+  else if (temp < 160) detail = `Early Maillard (${temp}\u00b0C). Amino acids and reducing sugars begin reacting. Amadori rearrangement products forming. First golden colors appear.`;
+  else if (temp < 180) detail = `Peak browning zone (${temp}\u00b0C). Maillard reaction producing hundreds of flavor compounds. Caramelization of sugars also underway. This is where the magic happens!`;
+  else if (temp < 200) detail = `Advanced browning (${temp}\u00b0C). Deep color development. Caramelization producing caramelans and caramelens. Bittersweet complexity increasing. Watch carefully!`;
+  else detail = `DANGER: ${temp}\u00b0C \u2014 Pyrolysis / burning. Carbon bonds breaking. Polycyclic aromatic hydrocarbons forming. Food is charring. Remove from heat!`;
+  detailPanel.textContent = detail;
+}
+
+tempSlider.addEventListener('input', update);
+foodSelect.addEventListener('change', update);
+update();
+</script>
+</body>
+</html>
